@@ -17,7 +17,7 @@ import (
 	E "github.com/metacubex/sing/common/exceptions"
 	N "github.com/metacubex/sing/common/network"
 
-	"golang.org/x/net/http2"
+	"github.com/metacubex/sing-mux/http2"
 )
 
 const idleTimeout = 30 * time.Second
