@@ -20,7 +20,6 @@ type http2Config struct {
 	SendPingTimeout              time.Duration
 	PingTimeout                  time.Duration
 	WriteByteTimeout             time.Duration
-	PermitProhibitedCipherSuites bool
 	CountError                   func(errType string)
 }
 
@@ -35,7 +34,6 @@ func configFromServer(h2 *Server) http2Config {
 		SendPingTimeout:              h2.ReadIdleTimeout,
 		PingTimeout:                  h2.PingTimeout,
 		WriteByteTimeout:             h2.WriteByteTimeout,
-		PermitProhibitedCipherSuites: h2.PermitProhibitedCipherSuites,
 		CountError:                   h2.CountError,
 	}
 	setConfigDefaults(&conf, true)

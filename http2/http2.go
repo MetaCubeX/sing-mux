@@ -14,7 +14,6 @@ package http2 // import "golang.org/x/net/http2"
 import (
 	"bufio"
 	"context"
-	"crypto/tls"
 	"errors"
 	"fmt"
 	"net"
@@ -60,10 +59,6 @@ const (
 	// SETTINGS_MAX_FRAME_SIZE default
 	// https://httpwg.org/specs/rfc7540.html#rfc.section.6.5.2
 	initialMaxFrameSize = 16384
-
-	// NextProtoTLS is the NPN/ALPN protocol negotiated during
-	// HTTP/2's TLS setup.
-	NextProtoTLS = "h2"
 
 	// https://httpwg.org/specs/rfc7540.html#SettingValues
 	initialHeaderTableSize = 4096
@@ -352,10 +347,6 @@ func bodyAllowedForStatus(status int) bool {
 		return false
 	}
 	return true
-}
-
-type connectionStater interface {
-	ConnectionState() tls.ConnectionState
 }
 
 var sorterPool = sync.Pool{New: func() interface{} { return new(sorter) }}
