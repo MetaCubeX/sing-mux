@@ -6,25 +6,10 @@ package http2
 
 import (
 	"math"
-	"net/http"
 	"time"
 )
 
-// http2Config is a package-internal version of net/http.HTTP2Config.
-//
-// http.HTTP2Config was added in Go 1.24.
-// When running with a version of net/http that includes HTTP2Config,
-// we merge the configuration with the fields in Transport or Server
-// to produce an http2Config.
-//
-// Zero valued fields in http2Config are interpreted as in the
-// net/http.HTTPConfig documentation.
-//
-// Precedence order for reconciling configurations is:
-//
-//   - Use the net/http.{Server,Transport}.HTTP2Config value, when non-zero.
-//   - Otherwise use the http2.{Server.Transport} value.
-//   - If the resulting value is zero or out of range, use a default.
+// http2Config holds the effective settings of a Server or Transport.
 type http2Config struct {
 	MaxConcurrentStreams         uint32
 	MaxDecoderHeaderTableSize    uint32
@@ -39,9 +24,7 @@ type http2Config struct {
 	CountError                   func(errType string)
 }
 
-// configFromServer merges configuration settings from
-// net/http.Server.HTTP2Config and http2.Server.
-func configFromServer(h1 *http.Server, h2 *Server) http2Config {
+func configFromServer(h2 *Server) http2Config {
 	conf := http2Config{
 		MaxConcurrentStreams:         h2.MaxConcurrentStreams,
 		MaxEncoderHeaderTableSize:    h2.MaxEncoderHeaderTableSize,
@@ -55,13 +38,10 @@ func configFromServer(h1 *http.Server, h2 *Server) http2Config {
 		PermitProhibitedCipherSuites: h2.PermitProhibitedCipherSuites,
 		CountError:                   h2.CountError,
 	}
-	fillNetHTTPServerConfig(&conf, h1)
 	setConfigDefaults(&conf, true)
 	return conf
 }
 
-// configFromTransport merges configuration settings from h2 and h2.t1.HTTP2
-// (the net/http Transport).
 func configFromTransport(h2 *Transport) http2Config {
 	conf := http2Config{
 		MaxEncoderHeaderTableSize: h2.MaxEncoderHeaderTableSize,
@@ -80,9 +60,6 @@ func configFromTransport(h2 *Transport) http2Config {
 		conf.MaxReadFrameSize = maxFrameSize
 	}
 
-	if h2.t1 != nil {
-		fillNetHTTPTransportConfig(&conf, h2.t1)
-	}
 	setConfigDefaults(&conf, false)
 	return conf
 }

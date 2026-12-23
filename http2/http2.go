@@ -4,11 +4,7 @@
 
 // Package http2 implements the HTTP/2 protocol.
 //
-// This package is low-level and intended to be used directly by very
-// few people. Most users will use it indirectly through the automatic
-// use by the net/http package (from Go 1.6 and later).
-// For use in earlier Go versions see ConfigureServer. (Transport support
-// requires Go 1.6 or later)
+// This copy is used directly by sing-mux, without net/http protocol registration.
 //
 // See https://http2.github.io/ for more information on HTTP/2.
 //
@@ -357,18 +353,6 @@ func bodyAllowedForStatus(status int) bool {
 	}
 	return true
 }
-
-type httpError struct {
-	_       incomparable
-	msg     string
-	timeout bool
-}
-
-func (e *httpError) Error() string   { return e.msg }
-func (e *httpError) Timeout() bool   { return e.timeout }
-func (e *httpError) Temporary() bool { return true }
-
-var errTimeout error = &httpError{msg: "http2: timeout awaiting response headers", timeout: true}
 
 type connectionStater interface {
 	ConnectionState() tls.ConnectionState
