@@ -1,5 +1,5 @@
-github.com/metacubex/sing v0.5.10 h1:HffmOUShYIeWA1eisjAjErUGJDJruz63ycjw0aqbfqk=
-github.com/metacubex/sing v0.5.10/go.mod h1:ynXUNwUt4dfOFO805EWzw3ORmNWXoexziwn5XYCfsq8=
+github.com/metacubex/sing v0.5.11 h1:V+vCoZprTG1nUN++2g+ES2nJz3SjsQWmhiOkxkqwoik=
+github.com/metacubex/sing v0.5.11/go.mod h1:ynXUNwUt4dfOFO805EWzw3ORmNWXoexziwn5XYCfsq8=
 github.com/metacubex/smux v0.0.0-20260105030934-d0c8756d3141 h1:DK2l6m2Fc85H2BhiAPgbJygiWhesPlfGmF+9Vw6ARdk=
 github.com/metacubex/smux v0.0.0-20260105030934-d0c8756d3141/go.mod h1:/yI4OiGOSn0SURhZdJF3CbtPg3nwK700bG8TZLMBvAg=
 github.com/metacubex/yamux v0.0.0-20250918083631-dd5f17c0be49 h1:lhlqpYHopuTLx9xQt22kSA9HtnyTDmk5XjjQVCGHe2E=
