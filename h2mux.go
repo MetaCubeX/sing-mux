@@ -19,7 +19,12 @@ import (
 	"github.com/metacubex/sing-mux/http2"
 )
 
-const idleTimeout = 30 * time.Second
+const (
+	idleTimeout  = 30 * time.Second
+	probeDelay   = 2 * time.Second
+	stallTimeout = 4 * time.Second
+	probeTimeout = 15 * time.Second
+)
 
 var _ abstractSession = (*h2MuxServerSession)(nil)
 
@@ -167,6 +172,8 @@ type h2MuxClientSession struct {
 	clientConn *http2.ClientConn
 	access     sync.RWMutex
 	closed     bool
+	probing    atomic.Bool
+	stalled    atomic.Bool
 }
 
 func newH2MuxClient(conn net.Conn) (*h2MuxClientSession, error) {
@@ -206,11 +213,20 @@ func (s *h2MuxClientSession) Open(tcpTimeout time.Duration) (net.Conn, error) {
 	conn := newLateHTTPConn(pipeInWriter, cancel)
 	requestDone := make(chan struct{})
 	go func() {
-		select {
-		case <-requestDone:
-			return
-		case <-time.After(tcpTimeout):
-			cancel()
+		probe := time.NewTimer(probeDelay)
+		defer probe.Stop()
+		deadline := time.NewTimer(tcpTimeout)
+		defer deadline.Stop()
+		for {
+			select {
+			case <-requestDone:
+				return
+			case <-probe.C:
+				go s.checkAlive()
+			case <-deadline.C:
+				cancel()
+				return
+			}
 		}
 	}()
 	go func() {
@@ -226,6 +242,35 @@ func (s *h2MuxClientSession) Open(tcpTimeout time.Duration) (net.Conn, error) {
 		}
 	}()
 	return conn, nil
+}
+
+// checkAlive pings the peer after a request got no answer. While the ping is
+// overdue the session takes no new requests, so they stop going into a
+// connection the network has silently dropped. Running streams are left alone
+// unless the ping is never answered.
+func (s *h2MuxClientSession) checkAlive() {
+	if !s.probing.CompareAndSwap(false, true) {
+		return
+	}
+	defer s.probing.Store(false)
+	ctx, cancel := context.WithTimeout(context.Background(), probeTimeout)
+	defer cancel()
+	answer := make(chan error, 1)
+	go func() {
+		answer <- s.clientConn.Ping(ctx)
+	}()
+	var err error
+	select {
+	case err = <-answer:
+	case <-time.After(stallTimeout):
+		s.stalled.Store(true)
+		err = <-answer
+	}
+	if err != nil {
+		s.Close()
+		return
+	}
+	s.stalled.Store(false)
 }
 
 func (s *h2MuxClientSession) Accept() (net.Conn, error) {
@@ -254,5 +299,5 @@ func (s *h2MuxClientSession) IsClosed() bool {
 }
 
 func (s *h2MuxClientSession) CanTakeNewRequest() bool {
-	return s.clientConn.CanTakeNewRequest()
+	return !s.stalled.Load() && s.clientConn.CanTakeNewRequest()
 }
